@@ -60,13 +60,12 @@ public class ProductServiceImpl implements ProductService {
                     .productId(product.getId())
                     .orderId(orderCreatedEvent.getOrderId())
                     .item(orderItemName)
-                    .reason(product.getStock() == 0 || product.getStock() < orderCreatedEvent.getQuantity() ? "Out of Stock" : null)
+                    .reason(product.getStock() < orderCreatedEvent.getQuantity() ? "Out of Stock" : null)
                     .status(OrderStatus.BOOKED).build();
 
             product.setStock(product.getStock() - orderCreatedEvent.getQuantity());
             productRepository.save(product);
             productReservationEventProducer.publishProductReservationEvent(productReservationResultEvent);
-
         } else {
             ProductReservationResultEvent productReservationResultEvent = ProductReservationResultEvent.builder()
                     .productEventType(ProductEventType.PRODUCT_REJECTED)
@@ -75,7 +74,6 @@ public class ProductServiceImpl implements ProductService {
                     .reason("Product Not Found")
                     .status(OrderStatus.CANCELLED).build();
             productReservationEventProducer.publishProductReservationEvent(productReservationResultEvent);
-            throw new RuntimeException("Product not found");
         }
     }
 }
