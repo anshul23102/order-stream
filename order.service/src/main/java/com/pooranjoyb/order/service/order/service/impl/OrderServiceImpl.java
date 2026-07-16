@@ -10,11 +10,13 @@ import com.pooranjoyb.shared.common.OrderStatus;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 @Service
 @Slf4j
@@ -40,10 +42,27 @@ public class OrderServiceImpl implements OrderService {
 
         Order savedOrder = orderRepository.save(order);
 
-        orderEventProducer.publishOrderEvent(savedOrder);
-        log.debug("Order Published in queue: {}", savedOrder);
+        publishOrderEventAsync(savedOrder).thenRun(() ->
+            log.debug("Order event published asynchronously: {}", savedOrder.getId())
+        ).exceptionally(ex -> {
+            log.error("Failed to publish order event for order: {}", savedOrder.getId(), ex);
+            return null;
+        });
 
         return OrderResponseDto.fromEntity(savedOrder);
+    }
+
+    @Override
+    @Async
+    public CompletableFuture<Void> publishOrderEventAsync(Order order) {
+        return CompletableFuture.runAsync(() -> {
+            try {
+                orderEventProducer.publishOrderEvent(order);
+            } catch (Exception e) {
+                log.error("Error publishing order event asynchronously: {}", order, e);
+                throw new RuntimeException("Failed to publish order event", e);
+            }
+        });
     }
 
     @Override
@@ -90,9 +109,14 @@ public class OrderServiceImpl implements OrderService {
             .quantity(orderRequestDto.getQuantity()).build();
 
         Order savedOrder = orderRepository.save(updatedOrder);
-        orderEventProducer.publishOrderEvent(savedOrder);
-        log.info("Order updated successfully: {}", savedOrder.getId());
-        
+
+        publishOrderEventAsync(savedOrder).thenRun(() ->
+            log.info("Order event published asynchronously: {}", savedOrder.getId())
+        ).exceptionally(ex -> {
+            log.error("Failed to publish order event for order: {}", savedOrder.getId(), ex);
+            return null;
+        });
+
         return OrderResponseDto.fromEntity(savedOrder);
     }
 
