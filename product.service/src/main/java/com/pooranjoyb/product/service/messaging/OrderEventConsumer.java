@@ -17,7 +17,7 @@ import java.io.IOException;
 @Service
 @Slf4j
 @RequiredArgsConstructor
-@RabbitListener(queues = QueueNames.ORDER_CREATED_QUEUE, ackMode = org.springframework.amqp.core.AcknowledgeMode.MANUAL)
+@RabbitListener(queues = QueueNames.ORDER_CREATED_QUEUE, ackMode = "MANUAL")
 public class OrderEventConsumer {
 
     private final ProductService productService;

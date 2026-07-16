@@ -22,7 +22,7 @@ import java.util.Objects;
 @Service
 @Slf4j
 @RequiredArgsConstructor
-@RabbitListener(queues = QueueNames.PRODUCT_RESERVED_QUEUE, ackMode = org.springframework.amqp.core.AcknowledgeMode.MANUAL)
+@RabbitListener(queues = QueueNames.PRODUCT_RESERVED_QUEUE, ackMode = "MANUAL")
 public class ProductReservationEventConsumer {
 
     private final OrderRepository orderRepository;
